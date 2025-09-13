@@ -38,10 +38,29 @@ interface FormData {
 const SimulateForm: React.FC = () => {
   const navigate = useNavigate();
 
+  const [n, setN] = useState<number>(50);
+  const [iterations, setIterations] = useState<number>(500);
+
   const [formData, setFormData] = useState<FormData>({
     Body1: { position: {x: -0.73, y: 0, z: 0}, velocity: {x: 0, y: -0.0015, z: 0}, mass: 1 },
     Body2: { position: {x: 60.34, y: 0, z: 0}, velocity: {x: 0, y: 0.13, z: 0}, mass: 0.0123 },
   });
+
+  const runRandom = useCallback(async () => {
+    try {
+      const params = new URLSearchParams({
+        n: String(n),
+        iterations: String(iterations),
+      });
+      const resp = await fetch(`http://localhost:8000/simulation?${params.toString()}`, {
+        method: 'GET',
+      });
+      if (!resp.ok) throw new Error('Random sim failed');
+      navigate(Routes.SIMULATION);
+    } catch (err) {
+      console.error(err);
+    }
+  }, [n, iterations]);
 
   const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -90,6 +109,24 @@ const SimulateForm: React.FC = () => {
           Run a Simulation
         </Heading>
         <Link to={Routes.SIMULATION}>View previous simulation</Link>
+        <Separator size="4" my="5" />
+        {/* Quick random N-body section */}
+        <Heading as="h3" size="3" weight="bold">Random N-body</Heading>
+        <Flex gap="3" my="3">
+          <TextField.Root
+            type="number"
+            value={n}
+            onChange={(e) => setN(parseInt(e.target.value || '0', 10))}
+            placeholder="N (bodies)"
+          />
+          <TextField.Root
+            type="number"
+            value={iterations}
+            onChange={(e) => setIterations(parseInt(e.target.value || '0', 10))}
+            placeholder="Iterations"
+          />
+          <Button onClick={runRandom}>Run random</Button>
+        </Flex>
         <Separator size="4" my="5" />
         <Form onSubmit={handleSubmit}>
           {/* 
